@@ -1,10 +1,39 @@
-```html
 <!DOCTYPE html>
 <html lang="cs">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rozpočtový kompas — Kalkulačka rozpočtu a předplatných</title>
+  <title>Finanční kalkulačka online zdarma – Rozpočtový kompas a výdaje</title>
+  <meta name="description" content="Spočítejte si měsíční rozpočet zdarma. Finanční kalkulačka Rozpočtový kompas přehledně ukáže příjmy, výdaje, předplatná, míru úspor i cestu k finanční rezervě." />
+  <meta name="keywords" content="finanční kalkulačka, kalkulačka rozpočtu, osobní rozpočet, měsíční výdaje, příjmy a výdaje, předplatná, finanční rezerva, míra úspor" />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:title" content="Finanční kalkulačka online zdarma – Rozpočtový kompas" />
+  <meta property="og:description" content="Naplánujte si osobní rozpočet, sledujte výdaje a předplatná a spočítejte si, jak rychle vytvoříte finanční rezervu." />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="cs_CZ" />
+  <meta property="og:site_name" content="Rozpočtový kompas" />
+  <!-- Po nasazení doplňte skutečnou URL stránky: <meta property="og:url" content="https://example.cz/" /> -->
+  <!-- Ověření Google Search Console: <meta name="google-site-verification" content="VÁŠ_OVĚŘOVACÍ_KÓD" /> -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Rozpočtový kompas",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "Any",
+    "inLanguage": "cs",
+    "description": "Bezplatná online finanční kalkulačka pro plánování osobního rozpočtu, příjmů, výdajů, předplatných a finanční rezervy.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CZK" },
+    "featureList": [
+      "Přehled měsíčních příjmů a výdajů",
+      "Rozdělení a kontrola osobního rozpočtu",
+      "Evidence měsíčních předplatných a opakovaných plateb",
+      "Výpočet míry úspor",
+      "Plánovač finanční rezervy",
+      "Ukládání dat v prohlížeči pomocí localStorage"
+    ]
+  }
+  </script>
   <!-- Načtení Tailwind CSS a písma Inter pro čistý, moderní vzhled -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -94,7 +123,7 @@
           </svg>
         </div>
         <div>
-          <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Rozpočtový kompas</h1>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Finanční kalkulačka – Rozpočtový kompas</h1>
           <p class="text-xs sm:text-sm text-slate-500">Měsíční rozpočet, předplatná a finanční rezerva v Kč</p>
         </div>
       </div>
@@ -450,6 +479,15 @@
         </section>
       </div>
     </div>
+    <!-- SEO obsah: vysvětlení funkcí kalkulačky -->
+    <section aria-labelledby="aboutCalculatorHeading" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+      <h2 id="aboutCalculatorHeading" class="text-base sm:text-lg font-semibold text-slate-900 mb-3">Jak funguje finanční kalkulačka Rozpočtový kompas?</h2>
+      <div class="space-y-3 text-sm leading-relaxed text-slate-600">
+        <p>Rozpočtový kompas je jednoduchá finanční kalkulačka, která vám pomůže získat přehled o osobních financích. Zadejte svůj čistý měsíční příjem a pravidelné výdaje, například za bydlení, jídlo, běžné nákupy, energie, internet, telefon nebo dopravu. Kalkulačka průběžně přepočítává celkové výdaje a ukazuje, kolik peněz vám v rozpočtu zbývá.</p>
+        <p>Můžete také přidávat měsíční předplatná a další opakované platby. Uvidíte jejich měsíční i roční součet, podíl jednotlivých skupin výdajů a orientační míru úspor. Plánovač finanční rezervy vám pomůže odhadnout, za jak dlouho dosáhnete zvoleného cíle podle částky, kterou chcete každý měsíc odkládat.</p>
+        <p>Výpočty jsou orientační a slouží pro osobní plánování. Zadané hodnoty se ukládají pouze ve vašem prohlížeči pomocí technologie localStorage a aplikace je neodesílá na server. Kalkulačku tak můžete používat bez registrace a poplatků.</p>
+      </div>
+    </section>
   </main>
 
   <!-- Patička -->
