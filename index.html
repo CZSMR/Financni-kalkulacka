@@ -1,0 +1,1175 @@
+```html
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rozpočtový kompas — Kalkulačka rozpočtu a předplatných</title>
+  <!-- Načtení Tailwind CSS a písma Inter pro čistý, moderní vzhled -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eefbf6',
+              100: '#d5f5e8',
+              500: '#109b6c',
+              600: '#0a7d56',
+              700: '#096345',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Vlastní úprava posuvníků (range inputs) pro příjemné ovládání na mobilu i počítači */
+    input[type='range'].compass-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type='range'].compass-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #0a7d56;
+      border: 3px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type='range'].compass-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+      background: #096345;
+    }
+
+    input[type='range'].compass-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #0a7d56;
+      border: 3px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    /* Skrytí šipek u číselných vstupů pro čistší vzhled */
+    input[type='number']::-webkit-inner-spin-button,
+    input[type='number']::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type='number'] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+  <!-- Horní lišta aplikace -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Vlastní SVG ikona kompasu -->
+        <div class="w-10 h-10 rounded-xl bg-brand-50 border border-brand-100 flex items-center justify-center text-brand-600 shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Rozpočtový kompas</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Měsíční rozpočet, předplatná a finanční rezerva v Kč</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="saveStatus" class="text-xs text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg hidden sm:inline-flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          Uloženo v prohlížeči
+        </span>
+        <button
+          id="copySummaryBtn"
+          type="button"
+          class="px-3.5 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+        >
+          Kopírovat přehled
+        </button>
+        <button
+          id="resetBtn"
+          type="button"
+          class="px-3.5 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-600 transition cursor-pointer"
+        >
+          Obnovit výchozí
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Notifikační lišta (místo alert()) -->
+  <div id="toastBanner" class="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-3 hidden" role="status" aria-live="polite">
+    <div id="toastInner" class="px-4 py-2.5 rounded-xl text-sm font-medium flex items-center justify-between gap-3 border">
+      <span id="toastText"></span>
+      <button id="toastClose" type="button" class="text-xs opacity-75 hover:opacity-100 font-semibold px-2 py-1 cursor-pointer">Zavřít</button>
+    </div>
+  </div>
+
+  <!-- Hlavní obsah -->
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 space-y-6">
+    <!-- Souhrnné KPI karty v reálném čase -->
+    <section aria-label="Okamžitý přehled rozpočtu" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Čistý měsíční příjem</p>
+        <p id="kpiIncome" class="mt-2 text-2xl font-bold text-slate-900">0 Kč</p>
+        <p class="mt-1 text-xs text-slate-500">Po zdanění a odvodech</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Celkové výdaje</p>
+        <p id="kpiExpenses" class="mt-2 text-2xl font-bold text-slate-900">0 Kč</p>
+        <p id="kpiExpensesSub" class="mt-1 text-xs text-slate-500">Fixní + běžné + předplatná</p>
+      </div>
+
+      <div id="kpiRemainingCard" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Zbývá v rozpočtu</p>
+        <p id="kpiRemaining" class="mt-2 text-2xl font-bold text-brand-700">0 Kč</p>
+        <p id="kpiRemainingNote" class="mt-1 text-xs text-slate-500">Možnost uložit nebo utratit</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Míra úspor</p>
+        <p id="kpiSavingsRate" class="mt-2 text-2xl font-bold text-slate-900">0 %</p>
+        <p id="kpiSavingsBadge" class="mt-1 text-xs text-slate-500">Doporučeno alespoň 10–20 %</p>
+      </div>
+    </section>
+
+    <!-- Vizuální rozklad rozpočtu -->
+    <section aria-label="Rozdělení měsíčního příjmu" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold text-slate-900">Rozložení vašeho příjmu</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Poměr nutných výdajů, běžné zábavy, předplatných a zbývající rezervy</p>
+        </div>
+        <div id="budgetStatusPill" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-100 self-start sm:self-auto">
+          Rozpočet v rovnováze
+        </div>
+      </div>
+
+      <!-- Skládaný pruhový graf -->
+      <div class="w-full h-7 rounded-xl overflow-hidden bg-slate-100 flex" role="img" aria-label="Graf rozdělení příjmu">
+        <div id="barFixed" class="bg-sky-600 h-full transition-all duration-300" style="width: 0%"></div>
+        <div id="barVariable" class="bg-amber-500 h-full transition-all duration-300" style="width: 0%"></div>
+        <div id="barSubscriptions" class="bg-violet-600 h-full transition-all duration-300" style="width: 0%"></div>
+        <div id="barRemaining" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <!-- Legenda pod grafem -->
+      <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs sm:text-sm">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-sky-600 shrink-0"></span>
+          <span class="text-slate-600">Nutné výdaje:</span>
+          <strong id="legendFixed" class="text-slate-900 ml-auto sm:ml-0">0 %</strong>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-amber-500 shrink-0"></span>
+          <span class="text-slate-600">Běžné / zábava:</span>
+          <strong id="legendVariable" class="text-slate-900 ml-auto sm:ml-0">0 %</strong>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-violet-600 shrink-0"></span>
+          <span class="text-slate-600">Předplatná:</span>
+          <strong id="legendSubscriptions" class="text-slate-900 ml-auto sm:ml-0">0 %</strong>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-emerald-500 shrink-0"></span>
+          <span class="text-slate-600">Zbývá / úspory:</span>
+          <strong id="legendRemaining" class="text-slate-900 ml-auto sm:ml-0">0 %</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dvousloupcové rozvržení: Vstupy vlevo, Kontrola & Rezerva vpravo -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Levý sloupec: Příjem a výdaje -->
+      <div class="lg:col-span-7 space-y-6">
+        <!-- 1. Čistý měsíční příjem + rychlé předvolby -->
+        <section aria-labelledby="incomeHeading" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 id="incomeHeading" class="text-base sm:text-lg font-semibold text-slate-900">1. Čistý měsíční příjem</h2>
+            <div class="flex flex-wrap gap-1.5" id="incomePresets">
+              <button type="button" data-income="22000" class="preset-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-700 transition cursor-pointer">22 000 Kč</button>
+              <button type="button" data-income="32000" class="preset-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-700 transition cursor-pointer">32 000 Kč</button>
+              <button type="button" data-income="45000" class="preset-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-700 transition cursor-pointer">45 000 Kč</button>
+              <button type="button" data-income="65000" class="preset-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-700 transition cursor-pointer">65 000 Kč</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 mb-3">
+            <div class="relative flex-1">
+              <input
+                id="incomeInput"
+                type="number"
+                min="0"
+                max="500000"
+                step="500"
+                aria-label="Čistý měsíční příjem v korunách"
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-100 px-4 py-2.5 text-base font-semibold text-slate-900 outline-none transition"
+              />
+            </div>
+            <span class="text-sm font-semibold text-slate-500">Kč / měs.</span>
+          </div>
+
+          <input
+            id="incomeSlider"
+            type="range"
+            min="0"
+            max="120000"
+            step="500"
+            aria-label="Posuvník čistého měsíčního příjmu"
+            class="compass-slider"
+          />
+          <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+            <span>0 Kč</span>
+            <span>60 000 Kč</span>
+            <span>120 000+ Kč</span>
+          </div>
+        </section>
+
+        <!-- 2. Nutné fixní výdaje a běžná zábava -->
+        <section aria-labelledby="expensesHeading" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-5">
+          <div>
+            <h2 id="expensesHeading" class="text-base sm:text-lg font-semibold text-slate-900">2. Nutné výdaje a běžné útraty</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Upravte částky číslem nebo posuvníkem — vše se přepočítá okamžitě</p>
+          </div>
+
+          <!-- Bydlení -->
+          <div class="space-y-2 pt-1 border-t border-slate-100">
+            <div class="flex items-center justify-between gap-2">
+              <label for="housingInput" class="text-sm font-medium text-slate-700">Bydlení (nájem / hypotéka)</label>
+              <div class="flex items-center gap-1.5">
+                <input id="housingInput" type="number" min="0" max="300000" step="200" class="w-28 text-right rounded-lg border border-slate-300 px-2.5 py-1 text-sm font-semibold text-slate-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none" />
+                <span class="text-xs text-slate-500 w-6">Kč</span>
+              </div>
+            </div>
+            <input id="housingSlider" type="range" min="0" max="60000" step="200" aria-label="Posuvník bydlení" class="compass-slider" />
+          </div>
+
+          <!-- Jídlo a nákupy -->
+          <div class="space-y-2 pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between gap-2">
+              <label for="foodInput" class="text-sm font-medium text-slate-700">Jídlo a běžné nákupy (potraviny, drogerie)</label>
+              <div class="flex items-center gap-1.5">
+                <input id="foodInput" type="number" min="0" max="150000" step="200" class="w-28 text-right rounded-lg border border-slate-300 px-2.5 py-1 text-sm font-semibold text-slate-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none" />
+                <span class="text-xs text-slate-500 w-6">Kč</span>
+              </div>
+            </div>
+            <input id="foodSlider" type="range" min="0" max="35000" step="200" aria-label="Posuvník jídla a nákupů" class="compass-slider" />
+          </div>
+
+          <!-- Energie, internet, telefon a doprava -->
+          <div class="space-y-2 pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between gap-2">
+              <label for="utilitiesInput" class="text-sm font-medium text-slate-700">Energie, internet, mobil a doprava</label>
+              <div class="flex items-center gap-1.5">
+                <input id="utilitiesInput" type="number" min="0" max="150000" step="200" class="w-28 text-right rounded-lg border border-slate-300 px-2.5 py-1 text-sm font-semibold text-slate-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none" />
+                <span class="text-xs text-slate-500 w-6">Kč</span>
+              </div>
+            </div>
+            <input id="utilitiesSlider" type="range" min="0" max="30000" step="200" aria-label="Posuvník energií a dopravy" class="compass-slider" />
+          </div>
+
+          <!-- Variabilní výdaje / zábava -->
+          <div class="space-y-2 pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between gap-2">
+              <label for="variableInput" class="text-sm font-medium text-slate-700">Běžné útraty, restaurace, káva a zábava</label>
+              <div class="flex items-center gap-1.5">
+                <input id="variableInput" type="number" min="0" max="150000" step="200" class="w-28 text-right rounded-lg border border-slate-300 px-2.5 py-1 text-sm font-semibold text-slate-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none" />
+                <span class="text-xs text-slate-500 w-6">Kč</span>
+              </div>
+            </div>
+            <input id="variableSlider" type="range" min="0" max="35000" step="200" aria-label="Posuvník běžných útrat a zábavy" class="compass-slider" />
+          </div>
+        </section>
+
+        <!-- 3. Měsíční předplatná -->
+        <section aria-labelledby="subscriptionsHeading" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 id="subscriptionsHeading" class="text-base sm:text-lg font-semibold text-slate-900">3. Měsíční předplatná a opakované platby</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Streamování, aplikace, cloud, fitness nebo členství</p>
+            </div>
+            <div class="text-right">
+              <span class="text-xs text-slate-500 block">Součet předplatných</span>
+              <strong id="subscriptionsTotalLabel" class="text-base font-bold text-violet-700">0 Kč / měs.</strong>
+            </div>
+          </div>
+
+          <!-- Formulář pro přidání nového předplatného -->
+          <form id="addSubForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-4">
+            <input
+              id="subNameInput"
+              type="text"
+              maxlength="40"
+              placeholder="Název (např. Spotify, Cloud)"
+              aria-label="Název předplatného"
+              class="sm:col-span-6 rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none"
+            />
+            <input
+              id="subPriceInput"
+              type="number"
+              min="1"
+              max="50000"
+              step="1"
+              placeholder="Částka (Kč)"
+              aria-label="Měsíční částka předplatného v Kč"
+              class="sm:col-span-3 rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none"
+            />
+            <button
+              type="submit"
+              class="sm:col-span-3 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition cursor-pointer"
+            >
+              + Přidat
+            </button>
+          </form>
+
+          <!-- Seznam aktivních předplatných -->
+          <ul id="subscriptionsList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-slate-50/50"></ul>
+        </section>
+      </div>
+
+      <!-- Pravý sloupec: Kontrola předplatných a Plánovač rezervy -->
+      <div class="lg:col-span-5 space-y-6">
+        <!-- 4. Chytrá kontrola předplatných a výdajů -->
+        <section aria-labelledby="checkHeading" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 id="checkHeading" class="text-base sm:text-lg font-semibold text-slate-900">4. Kontrola předplatných a výdajů</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Upozornění na vysoké položky a praktické tipy na úsporu</p>
+            </div>
+            <span id="yearlySubBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-violet-50 text-violet-700 border border-violet-100 shrink-0">
+              0 Kč / rok
+            </span>
+          </div>
+
+          <!-- Upozornění na výrazné položky -->
+          <div id="alertsContainer" class="space-y-2.5"></div>
+
+          <!-- Praktické tipy podle aktuálních čísel -->
+          <div class="pt-3 border-t border-slate-100">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">Doporučení na míru vašim číslům</h3>
+            <ul id="tipsList" class="space-y-2 text-sm text-slate-700"></ul>
+          </div>
+        </section>
+
+        <!-- 5. Plánovač rezervy / kapesného -->
+        <section aria-labelledby="reserveHeading" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-4">
+          <div>
+            <h2 id="reserveHeading" class="text-base sm:text-lg font-semibold text-slate-900">5. Kapesné a budování finanční rezervy</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Spočítejte si, za jak dlouho složíte cílovou železnou rezervu</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="targetReserveInput" class="block text-xs font-medium text-slate-600 mb-1">Cílová rezerva (Kč)</label>
+              <input
+                id="targetReserveInput"
+                type="number"
+                min="1000"
+                max="5000000"
+                step="5000"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="currentReserveInput" class="block text-xs font-medium text-slate-600 mb-1">Už máte uloženo (Kč)</label>
+              <input
+                id="currentReserveInput"
+                type="number"
+                min="0"
+                max="5000000"
+                step="2000"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none"
+              />
+            </div>
+          </div>
+
+          <!-- Kolik plánujete měsíčně odkládat -->
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <div class="flex items-center justify-between gap-2">
+              <label for="monthlySaveInput" class="text-sm font-medium text-slate-700">Měsíční odklad / kapesné bokem</label>
+              <div class="flex items-center gap-1.5">
+                <input
+                  id="monthlySaveInput"
+                  type="number"
+                  min="0"
+                  max="200000"
+                  step="250"
+                  class="w-24 text-right rounded-lg border border-slate-300 px-2.5 py-1 text-sm font-semibold text-slate-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none"
+                />
+                <span class="text-xs text-slate-500">Kč</span>
+              </div>
+            </div>
+            <input id="monthlySaveSlider" type="range" min="0" max="30000" step="250" aria-label="Posuvník měsíčního odkládání" class="compass-slider" />
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span id="saveCapacityHint">Doporučeno z aktuálního zbytku</span>
+              <button id="useRemainingBtn" type="button" class="text-brand-700 hover:underline font-medium cursor-pointer">
+                Použít celý zbytek
+              </button>
+            </div>
+          </div>
+
+          <!-- Výsledek plánovače rezervy -->
+          <div class="rounded-xl bg-brand-50/70 border border-brand-100 p-4 space-y-2">
+            <div class="flex items-center justify-between text-xs text-slate-600">
+              <span>Aktuální pokrytí cíle</span>
+              <strong id="reserveProgressPercent" class="text-brand-700">0 %</strong>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-white overflow-hidden border border-brand-100">
+              <div id="reserveProgressBar" class="h-full bg-brand-600 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="reserveTimelineText" class="text-sm font-semibold text-slate-900 pt-1">Zadejte měsíční odklad pro výpočet doby.</p>
+            <p id="reserveSubText" class="text-xs text-slate-600"></p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Patička -->
+  <footer class="bg-white border-t border-slate-200 mt-10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Rozpočtový kompas — orientační osobní kalkulačka, data zůstávají jen ve vašem prohlížeči.</span>
+      <span>Bez registrace a poplatků</span>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * Rozpočtový kompas — Hlavní aplikační logika
+     * Spravuje stav rozpočtu, ukládání do localStorage, živé výpočty,
+     * kontrolu předplatných, tipy na úsporu a plánovač finanční rezervy.
+     */
+    (function () {
+      const STORAGE_KEY = 'rozpoctovy_kompas_v1';
+
+      // Výchozí modelová data pro okamžité vyzkoušení
+      const DEFAULT_STATE = {
+        income: 36000,
+        housing: 13500,
+        food: 6500,
+        utilities: 3200,
+        variable: 4500,
+        subscriptions: [
+          { id: 'sub-1', name: 'Streamování videa', price: 259 },
+          { id: 'sub-2', name: 'Hudba / podcasty', price: 169 },
+          { id: 'sub-3', name: 'Cloudové úložiště', price: 79 },
+          { id: 'sub-4', name: 'Fitness / aplikace', price: 690 },
+        ],
+        targetReserve: 90000,
+        currentReserve: 25000,
+        monthlySave: 4000,
+      };
+
+      let state = loadState();
+      let toastTimeout = null;
+
+      // Pomocné DOM prvky
+      const els = {
+        incomeInput: document.getElementById('incomeInput'),
+        incomeSlider: document.getElementById('incomeSlider'),
+        housingInput: document.getElementById('housingInput'),
+        housingSlider: document.getElementById('housingSlider'),
+        foodInput: document.getElementById('foodInput'),
+        foodSlider: document.getElementById('foodSlider'),
+        utilitiesInput: document.getElementById('utilitiesInput'),
+        utilitiesSlider: document.getElementById('utilitiesSlider'),
+        variableInput: document.getElementById('variableInput'),
+        variableSlider: document.getElementById('variableSlider'),
+
+        kpiIncome: document.getElementById('kpiIncome'),
+        kpiExpenses: document.getElementById('kpiExpenses'),
+        kpiExpensesSub: document.getElementById('kpiExpensesSub'),
+        kpiRemaining: document.getElementById('kpiRemaining'),
+        kpiRemainingCard: document.getElementById('kpiRemainingCard'),
+        kpiRemainingNote: document.getElementById('kpiRemainingNote'),
+        kpiSavingsRate: document.getElementById('kpiSavingsRate'),
+        kpiSavingsBadge: document.getElementById('kpiSavingsBadge'),
+
+        barFixed: document.getElementById('barFixed'),
+        barVariable: document.getElementById('barVariable'),
+        barSubscriptions: document.getElementById('barSubscriptions'),
+        barRemaining: document.getElementById('barRemaining'),
+        legendFixed: document.getElementById('legendFixed'),
+        legendVariable: document.getElementById('legendVariable'),
+        legendSubscriptions: document.getElementById('legendSubscriptions'),
+        legendRemaining: document.getElementById('legendRemaining'),
+        budgetStatusPill: document.getElementById('budgetStatusPill'),
+
+        addSubForm: document.getElementById('addSubForm'),
+        subNameInput: document.getElementById('subNameInput'),
+        subPriceInput: document.getElementById('subPriceInput'),
+        subscriptionsList: document.getElementById('subscriptionsList'),
+        subscriptionsTotalLabel: document.getElementById('subscriptionsTotalLabel'),
+        yearlySubBadge: document.getElementById('yearlySubBadge'),
+
+        alertsContainer: document.getElementById('alertsContainer'),
+        tipsList: document.getElementById('tipsList'),
+
+        targetReserveInput: document.getElementById('targetReserveInput'),
+        currentReserveInput: document.getElementById('currentReserveInput'),
+        monthlySaveInput: document.getElementById('monthlySaveInput'),
+        monthlySaveSlider: document.getElementById('monthlySaveSlider'),
+        saveCapacityHint: document.getElementById('saveCapacityHint'),
+        useRemainingBtn: document.getElementById('useRemainingBtn'),
+        reserveProgressPercent: document.getElementById('reserveProgressPercent'),
+        reserveProgressBar: document.getElementById('reserveProgressBar'),
+        reserveTimelineText: document.getElementById('reserveTimelineText'),
+        reserveSubText: document.getElementById('reserveSubText'),
+
+        copySummaryBtn: document.getElementById('copySummaryBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        toastBanner: document.getElementById('toastBanner'),
+        toastInner: document.getElementById('toastInner'),
+        toastText: document.getElementById('toastText'),
+        toastClose: document.getElementById('toastClose'),
+        saveStatus: document.getElementById('saveStatus'),
+      };
+
+      /**
+       * Formátuje částku v českých korunách (např. "36 000 Kč").
+       */
+      function formatCZK(num) {
+        const rounded = Math.round(Number(num) || 0);
+        return rounded.toLocaleString('cs-CZ') + ' Kč';
+      }
+
+      /**
+       * Zobrazí nenásilnou zprávu v horní části stránky.
+       */
+      function showToast(message, type = 'info') {
+        if (!els.toastBanner || !els.toastText || !els.toastInner) return;
+        clearTimeout(toastTimeout);
+
+        const styles = {
+          info: 'bg-white text-slate-800 border-slate-200',
+          success: 'bg-brand-50 text-brand-700 border-brand-200',
+          warning: 'bg-amber-50 text-amber-900 border-amber-200',
+        };
+
+        els.toastInner.className = `px-4 py-2.5 rounded-xl text-sm font-medium flex items-center justify-between gap-3 border shadow-2xs ${styles[type] || styles.info}`;
+        els.toastText.textContent = message;
+        els.toastBanner.classList.remove('hidden');
+
+        toastTimeout = setTimeout(() => {
+          els.toastBanner.classList.add('hidden');
+        }, 3600);
+      }
+
+      /**
+       * Načte uložený stav z localStorage s bezpečným ošetřením chyb.
+       */
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+
+          const subs = Array.isArray(parsed.subscriptions)
+            ? parsed.subscriptions
+                .filter((item) => item && typeof item.name === 'string' && Number(item.price) > 0)
+                .map((item, idx) => ({
+                  id: String(item.id || 'sub-' + idx + '-' + Math.random().toString(36).slice(2, 6)),
+                  name: item.name.trim().slice(0, 40),
+                  price: Math.max(1, Math.min(50000, Math.round(Number(item.price)))),
+                }))
+            : structuredClone(DEFAULT_STATE.subscriptions);
+
+          return {
+            income: sanitizeNonNegative(parsed.income, DEFAULT_STATE.income),
+            housing: sanitizeNonNegative(parsed.housing, DEFAULT_STATE.housing),
+            food: sanitizeNonNegative(parsed.food, DEFAULT_STATE.food),
+            utilities: sanitizeNonNegative(parsed.utilities, DEFAULT_STATE.utilities),
+            variable: sanitizeNonNegative(parsed.variable, DEFAULT_STATE.variable),
+            subscriptions: subs,
+            targetReserve: Math.max(1000, sanitizeNonNegative(parsed.targetReserve, DEFAULT_STATE.targetReserve)),
+            currentReserve: sanitizeNonNegative(parsed.currentReserve, DEFAULT_STATE.currentReserve),
+            monthlySave: sanitizeNonNegative(parsed.monthlySave, DEFAULT_STATE.monthlySave),
+          };
+        } catch (err) {
+          return structuredClone(DEFAULT_STATE);
+        }
+      }
+
+      function sanitizeNonNegative(val, fallback) {
+        const num = Number(val);
+        if (!Number.isFinite(num) || num < 0) return fallback;
+        return Math.round(num);
+      }
+
+      /**
+       * Uloží aktuální stav do localStorage.
+       */
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          if (els.saveStatus) {
+            els.saveStatus.classList.remove('opacity-50');
+          }
+        } catch (err) {
+          // Ignorujeme chybu při zakázaném úložišti v soukromém režimu
+        }
+      }
+
+      /**
+       * Propojí číselný vstup a posuvník pro daný klíč stavu.
+       */
+      function bindPair(stateKey, inputEl, sliderEl) {
+        const updateFromVal = (rawValue) => {
+          const clean = sanitizeNonNegative(rawValue, 0);
+          state[stateKey] = clean;
+          if (document.activeElement !== inputEl) {
+            inputEl.value = clean;
+          }
+          sliderEl.value = Math.min(clean, Number(sliderEl.max));
+          saveState();
+          renderAll();
+        };
+
+        inputEl.addEventListener('input', (e) => {
+          const val = e.target.value === '' ? 0 : sanitizeNonNegative(e.target.value, state[stateKey]);
+          state[stateKey] = val;
+          sliderEl.value = Math.min(val, Number(sliderEl.max));
+          saveState();
+          renderAll();
+        });
+
+        inputEl.addEventListener('blur', () => {
+          inputEl.value = state[stateKey];
+        });
+
+        sliderEl.addEventListener('input', (e) => {
+          updateFromVal(e.target.value);
+          inputEl.value = state[stateKey];
+        });
+      }
+
+      /**
+       * Vykreslí seznam předplatných a tlačítka pro jejich odstranění.
+       */
+      function renderSubscriptionsList() {
+        els.subscriptionsList.innerHTML = '';
+
+        if (state.subscriptions.length === 0) {
+          const emptyLi = document.createElement('li');
+          emptyLi.className = 'p-4 text-sm text-slate-500 text-center bg-white';
+          emptyLi.textContent = 'Zatím nemáte zadaná žádná měsíční předplatná.';
+          els.subscriptionsList.appendChild(emptyLi);
+          return;
+        }
+
+        state.subscriptions.forEach((sub) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between gap-3 px-4 py-3 bg-white hover:bg-slate-50 transition';
+
+          const infoDiv = document.createElement('div');
+          infoDiv.className = 'min-w-0';
+
+          const nameSpan = document.createElement('p');
+          nameSpan.className = 'text-sm font-medium text-slate-800 truncate';
+          nameSpan.textContent = sub.name;
+
+          const annualSpan = document.createElement('p');
+          annualSpan.className = 'text-xs text-slate-400';
+          annualSpan.textContent = `${formatCZK(sub.price * 12)} ročně`;
+
+          infoDiv.appendChild(nameSpan);
+          infoDiv.appendChild(annualSpan);
+
+          const rightDiv = document.createElement('div');
+          rightDiv.className = 'flex items-center gap-3 shrink-0';
+
+          const priceSpan = document.createElement('span');
+          priceSpan.className = 'text-sm font-semibold text-slate-900';
+          priceSpan.textContent = formatCZK(sub.price);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'text-xs font-medium text-rose-600 hover:text-rose-800 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg transition cursor-pointer';
+          delBtn.textContent = 'Odebrat';
+          delBtn.setAttribute('aria-label', `Odebrat předplatné ${sub.name}`);
+          delBtn.addEventListener('click', () => {
+            state.subscriptions = state.subscriptions.filter((item) => item.id !== sub.id);
+            saveState();
+            renderAll();
+            showToast(`Odebráno: ${sub.name}`, 'info');
+          });
+
+          rightDiv.appendChild(priceSpan);
+          rightDiv.appendChild(delBtn);
+
+          li.appendChild(infoDiv);
+          li.appendChild(rightDiv);
+          els.subscriptionsList.appendChild(li);
+        });
+      }
+
+      /**
+       * Vypočítá hlavní ukazatele, graf, kontrolu předplatných, tipy i rezervu.
+       */
+      function renderAll() {
+        const income = state.income;
+        const fixedTotal = state.housing + state.food + state.utilities;
+        const variableTotal = state.variable;
+        const subsTotal = state.subscriptions.reduce((sum, s) => sum + s.price, 0);
+        const totalExpenses = fixedTotal + variableTotal + subsTotal;
+        const remaining = income - totalExpenses;
+
+        // Míra úspor: pokud zbyde kladná částka, počítáme procento z příjmu
+        const savingsRate = income > 0 ? Math.round((remaining / income) * 100) : 0;
+
+        // 1. KPI karty
+        els.kpiIncome.textContent = formatCZK(income);
+        els.kpiExpenses.textContent = formatCZK(totalExpenses);
+        els.kpiExpensesSub.textContent = `Nutné ${formatCZK(fixedTotal)} · Zábava ${formatCZK(variableTotal)} · Předpl. ${formatCZK(subsTotal)}`;
+
+        els.kpiRemaining.textContent = formatCZK(remaining);
+        els.kpiRemainingCard.classList.remove('border-rose-300', 'bg-rose-50/40', 'border-emerald-200');
+
+        if (remaining < 0) {
+          els.kpiRemaining.className = 'mt-2 text-2xl font-bold text-rose-600';
+          els.kpiRemainingCard.classList.add('border-rose-300', 'bg-rose-50/40');
+          els.kpiRemainingNote.textContent = 'Výdaje převyšují čistý příjem';
+        } else if (remaining === 0) {
+          els.kpiRemaining.className = 'mt-2 text-2xl font-bold text-amber-600';
+          els.kpiRemainingNote.textContent = 'Rozpočet je přesně na nule';
+        } else {
+          els.kpiRemaining.className = 'mt-2 text-2xl font-bold text-brand-700';
+          els.kpiRemainingNote.textContent = 'K dispozici na rezervu nebo další cíle';
+        }
+
+        els.kpiSavingsRate.textContent = `${savingsRate} %`;
+        if (savingsRate >= 20) {
+          els.kpiSavingsBadge.textContent = 'Výborná rezerva pro odkládání';
+          els.kpiSavingsBadge.className = 'mt-1 text-xs font-medium text-emerald-700';
+        } else if (savingsRate >= 10) {
+          els.kpiSavingsBadge.textContent = 'Solidní základ (cíl 10–20 % splněn)';
+          els.kpiSavingsBadge.className = 'mt-1 text-xs font-medium text-brand-700';
+        } else if (savingsRate > 0) {
+          els.kpiSavingsBadge.textContent = 'Menší prostor — zkuste posílit rezervu';
+          els.kpiSavingsBadge.className = 'mt-1 text-xs font-medium text-amber-700';
+        } else {
+          els.kpiSavingsBadge.textContent = 'Bez kladného zůstatku na úspory';
+          els.kpiSavingsBadge.className = 'mt-1 text-xs font-medium text-rose-600';
+        }
+
+        // 2. Vizuální pruhový graf a procenta
+        const baseDenom = Math.max(income, totalExpenses, 1);
+        const fixedPct = Math.min(100, Math.round((fixedTotal / baseDenom) * 100));
+        const varPct = Math.min(100, Math.round((variableTotal / baseDenom) * 100));
+        const subPct = Math.min(100, Math.round((subsTotal / baseDenom) * 100));
+        const remPct = remaining > 0 ? Math.max(0, Math.min(100, Math.round((remaining / baseDenom) * 100))) : 0;
+
+        els.barFixed.style.width = `${fixedPct}%`;
+        els.barVariable.style.width = `${varPct}%`;
+        els.barSubscriptions.style.width = `${subPct}%`;
+        els.barRemaining.style.width = `${remPct}%`;
+
+        els.legendFixed.textContent = `${fixedPct} %`;
+        els.legendVariable.textContent = `${varPct} %`;
+        els.legendSubscriptions.textContent = `${subPct} %`;
+        els.legendRemaining.textContent = `${remPct} %`;
+
+        if (remaining < 0) {
+          els.budgetStatusPill.textContent = `Schodek ${formatCZK(Math.abs(remaining))}`;
+          els.budgetStatusPill.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 self-start sm:self-auto';
+        } else if (savingsRate >= 15) {
+          els.budgetStatusPill.textContent = 'Zdravý prostor pro rezervu';
+          els.budgetStatusPill.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-100 self-start sm:self-auto';
+        } else {
+          els.budgetStatusPill.textContent = 'Rozpočet pod kontrolou';
+          els.budgetStatusPill.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 self-start sm:self-auto';
+        }
+
+        // 3. Součty předplatných
+        els.subscriptionsTotalLabel.textContent = `${formatCZK(subsTotal)} / měs.`;
+        els.yearlySubBadge.textContent = `${formatCZK(subsTotal * 12)} / rok`;
+        renderSubscriptionsList();
+
+        // 4. Chytrá kontrola předplatných a výdajů + tipy
+        renderCheckAndTips({ income, fixedTotal, variableTotal, subsTotal, remaining, savingsRate });
+
+        // 5. Plánovač rezervy
+        renderReservePlanner(remaining);
+      }
+
+      /**
+       * Sestaví upozornění na výrazné položky a praktické tipy na základě aktuálních dat.
+       */
+      function renderCheckAndTips({ income, fixedTotal, variableTotal, subsTotal, remaining, savingsRate }) {
+        els.alertsContainer.innerHTML = '';
+        els.tipsList.innerHTML = '';
+
+        const alerts = [];
+
+        if (remaining < 0) {
+          alerts.push({
+            tone: 'danger',
+            title: `Měsíční deficit ${formatCZK(Math.abs(remaining))}`,
+            desc: 'Výdaje jsou vyšší než váš čistý příjem. Nejrychlejší úleva bývá u variabilní zábavy a nevyužitých předplatných.',
+          });
+        }
+
+        if (income > 0 && state.housing / income > 0.4) {
+          const housingPct = Math.round((state.housing / income) * 100);
+          alerts.push({
+            tone: 'warn',
+            title: `Bydlení tvoří ${housingPct} % čistého příjmu`,
+            desc: 'Vyšší podíl bydlení omezuje flexibilitu rozpočtu — vyplatí se hlídat zálohy na energie i další fixní náklady.',
+          });
+        }
+
+        // Nejdražší předplatné nebo vysoký součet předplatných
+        if (state.subscriptions.length > 0) {
+          const sortedSubs = [...state.subscriptions].sort((a, b) => b.price - a.price);
+          const topSub = sortedSubs[0];
+
+          if (topSub.price >= 400 || (income > 0 && subsTotal / income >= 0.05)) {
+            const subPct = income > 0 ? Math.round((subsTotal / income) * 100) : 0;
+            alerts.push({
+              tone: 'info',
+              title: `Předplatná dělají ${formatCZK(subsTotal)}/měs. (${formatCZK(subsTotal * 12)}/rok)`,
+              desc: `Největší položkou je „${topSub.name}“ (${formatCZK(topSub.price)}/měs.). Podíl na příjmu je ${subPct} %.`,
+            });
+          }
+        }
+
+        if (alerts.length === 0) {
+          alerts.push({
+            tone: 'ok',
+            title: 'Žádný kritický nápor položek jsme nezjistili',
+            desc: `Vaše měsíční předplatná tvoří ${formatCZK(subsTotal)} (${formatCZK(subsTotal * 12)} za rok) a rozpočet vychází.`,
+          });
+        }
+
+        const toneClasses = {
+          danger: 'bg-rose-50 border-rose-200 text-rose-900',
+          warn: 'bg-amber-50 border-amber-200 text-amber-900',
+          info: 'bg-violet-50/80 border-violet-200 text-violet-950',
+          ok: 'bg-emerald-50/80 border-emerald-200 text-emerald-950',
+        };
+
+        alerts.forEach((al) => {
+          const box = document.createElement('div');
+          box.className = `rounded-xl border p-3.5 ${toneClasses[al.tone] || toneClasses.info}`;
+
+          const title = document.createElement('p');
+          title.className = 'text-sm font-semibold';
+          title.textContent = al.title;
+
+          const desc = document.createElement('p');
+          desc.className = 'text-xs mt-1 opacity-90 leading-relaxed';
+          desc.textContent = al.desc;
+
+          box.appendChild(title);
+          box.appendChild(desc);
+          els.alertsContainer.appendChild(box);
+        });
+
+        // Praktické tipy
+        const tips = [];
+
+        if (state.subscriptions.length >= 2) {
+          const halfSub = Math.round(subsTotal * 0.5);
+          tips.push(`Zrušení nebo pozastavení poloviny předplatných by uvolnilo zhruba ${formatCZK(halfSub)} měsíčně (${formatCZK(halfSub * 12)} ročně).`);
+        } else {
+          tips.push('Projděte výpis z účtu za poslední 2 měsíce, jestli vám neutíkají zapomenuté zkušební verze nebo roční platby.');
+        }
+
+        if (state.variable > 3000) {
+          const tenPctVar = Math.round(state.variable * 0.15);
+          tips.push(`Snížení běžných útrat a zábavy o 15 % znamená úsporu kolem ${formatCZK(tenPctVar)} každý měsíc bez velkého omezení.`);
+        }
+
+        if (savingsRate < 10 && remaining > 0) {
+          tips.push('Nastavte si trvalý příkaz hned den po výplatě — i malá pravidelná částka buduje návyk lépe než odkládání „co zbyde na konci měsíce“.');
+        } else if (savingsRate >= 10) {
+          tips.push('Máte dobrý prostor pro budování finanční rezervy — ideálně ve výši 3 až 6 měsíčních nutných výdajů.');
+        }
+
+        tips.slice(0, 3).forEach((tipText) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-start gap-2.5 leading-relaxed';
+
+          const dot = document.createElement('span');
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-brand-600 mt-2 shrink-0';
+
+          const span = document.createElement('span');
+          span.textContent = tipText;
+
+          li.appendChild(dot);
+          li.appendChild(span);
+          els.tipsList.appendChild(li);
+        });
+      }
+
+      /**
+       * Vypočítá průběh a odhadovanou dobu dosažení cílové finanční rezervy.
+       */
+      function renderReservePlanner(remainingBudget) {
+        const target = Math.max(1000, state.targetReserve);
+        const current = Math.max(0, state.currentReserve);
+        const monthlySave = Math.max(0, state.monthlySave);
+
+        const pct = Math.min(100, Math.round((current / target) * 100));
+        els.reserveProgressPercent.textContent = `${pct} %`;
+        els.reserveProgressBar.style.width = `${pct}%`;
+
+        if (remainingBudget > 0) {
+          els.saveCapacityHint.textContent = `Zbývá vám ${formatCZK(remainingBudget)}/měs.`;
+        } else {
+          els.saveCapacityHint.textContent = 'Aktuálně bez kladného zbytku';
+        }
+
+        const gap = Math.max(0, target - current);
+
+        if (gap === 0) {
+          els.reserveTimelineText.textContent = 'Cílovou rezervu už máte splněnou!';
+          els.reserveSubText.textContent = `Uloženo máte ${formatCZK(current)} z cílových ${formatCZK(target)}.`;
+          return;
+        }
+
+        if (monthlySave <= 0) {
+          els.reserveTimelineText.textContent = 'Zadejte měsíční částku pro odhad délky spoření';
+          els.reserveSubText.textContent = `Do cíle vám chybí ještě ${formatCZK(gap)}.`;
+          return;
+        }
+
+        const monthsNeeded = Math.ceil(gap / monthlySave);
+        const years = Math.floor(monthsNeeded / 12);
+        const remMonths = monthsNeeded % 12;
+
+        let durationLabel = '';
+        if (monthsNeeded === 1) {
+          durationLabel = 'za 1 měsíc';
+        } else if (monthsNeeded < 5) {
+          durationLabel = `za ${monthsNeeded} měsíce`;
+        } else if (monthsNeeded < 12) {
+          durationLabel = `za ${monthsNeeded} měsíců`;
+        } else {
+          const yearWord = years === 1 ? 'rok' : years < 5 ? 'roky' : 'let';
+          const monthPart =
+            remMonths === 0
+              ? ''
+              : remMonths === 1
+                ? ' a 1 měsíc'
+                : remMonths < 5
+                  ? ` a ${remMonths} měsíce`
+                  : ` a ${remMonths} měsíců`;
+          durationLabel = `za ${years} ${yearWord}${monthPart}`;
+        }
+
+        els.reserveTimelineText.textContent = `Cíle dosáhnete přibližně ${durationLabel}`;
+
+        const warningExtra =
+          remainingBudget >= 0 && monthlySave > remainingBudget
+            ? ` (Pozor: odkládáte o ${formatCZK(monthlySave - remainingBudget)} více, než aktuálně zbývá v rozpočtu.)`
+            : '';
+
+        els.reserveSubText.textContent = `Zbývá došetřit ${formatCZK(gap)} při tempu ${formatCZK(monthlySave)}/měs.${warningExtra}`;
+      }
+
+      /**
+       * Synchronizuje hodnoty ve formulářových prvcích podle aktuálního stavu.
+       */
+      function syncInputsFromState() {
+        els.incomeInput.value = state.income;
+        els.incomeSlider.value = Math.min(state.income, Number(els.incomeSlider.max));
+
+        els.housingInput.value = state.housing;
+        els.housingSlider.value = Math.min(state.housing, Number(els.housingSlider.max));
+
+        els.foodInput.value = state.food;
+        els.foodSlider.value = Math.min(state.food, Number(els.foodSlider.max));
+
+        els.utilitiesInput.value = state.utilities;
+        els.utilitiesSlider.value = Math.min(state.utilities, Number(els.utilitiesSlider.max));
+
+        els.variableInput.value = state.variable;
+        els.variableSlider.value = Math.min(state.variable, Number(els.variableSlider.max));
+
+        els.targetReserveInput.value = state.targetReserve;
+        els.currentReserveInput.value = state.currentReserve;
+        els.monthlySaveInput.value = state.monthlySave;
+        els.monthlySaveSlider.value = Math.min(state.monthlySave, Number(els.monthlySaveSlider.max));
+      }
+
+      /**
+       * Zkopíruje přehledný textový souhrn rozpočtu do schránky.
+       */
+      function copyBudgetSummary() {
+        const subsTotal = state.subscriptions.reduce((s, item) => s + item.price, 0);
+        const totalExp = state.housing + state.food + state.utilities + state.variable + subsTotal;
+        const rem = state.income - totalExp;
+
+        const lines = [
+          'Rozpočtový kompas — Přehled',
+          `Čistý příjem: ${formatCZK(state.income)}`,
+          `Nutné výdaje (bydlení, jídlo, energie/doprava): ${formatCZK(state.housing + state.food + state.utilities)}`,
+          `Běžné útraty / zábava: ${formatCZK(state.variable)}`,
+          `Předplatná (${state.subscriptions.length}): ${formatCZK(subsTotal)} / měs.`,
+          `Zbývá v rozpočtu: ${formatCZK(rem)}`,
+        ];
+
+        const text = lines.join('\n');
+
+        // Bezpečné kopírování kompatibilní i s vloženými rámy
+        try {
+          const tempArea = document.createElement('textarea');
+          tempArea.value = text;
+          tempArea.setAttribute('readonly', '');
+          tempArea.style.position = 'fixed';
+          tempArea.style.left = '-9999px';
+          document.body.appendChild(tempArea);
+          tempArea.select();
+          document.execCommand('copy');
+          document.body.removeChild(tempArea);
+          showToast('Přehled rozpočtu byl zkopírován do schránky.', 'success');
+        } catch (err) {
+          showToast('Kopírování se nepodařilo, zkuste text vybrat ručně.', 'warning');
+        }
+      }
+
+      // Inicializace posluchačů událostí
+      function initEvents() {
+        bindPair('income', els.incomeInput, els.incomeSlider);
+        bindPair('housing', els.housingInput, els.housingSlider);
+        bindPair('food', els.foodInput, els.foodSlider);
+        bindPair('utilities', els.utilitiesInput, els.utilitiesSlider);
+        bindPair('variable', els.variableInput, els.variableSlider);
+
+        // Rychlé předvolby příjmu
+        document.querySelectorAll('#incomePresets .preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const val = sanitizeNonNegative(btn.dataset.income, 32000);
+            state.income = val;
+            syncInputsFromState();
+            saveState();
+            renderAll();
+            showToast(`Příjem nastaven na ${formatCZK(val)}`, 'info');
+          });
+        });
+
+        // Přidání předplatného
+        els.addSubForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = els.subNameInput.value.trim();
+          const price = Number(els.subPriceInput.value);
+
+          if (!name) {
+            showToast('Zadejte prosím název předplatného.', 'warning');
+            els.subNameInput.focus();
+            return;
+          }
+
+          if (!Number.isFinite(price) || price <= 0) {
+            showToast('Zadejte platnou měsíční částku v Kč.', 'warning');
+            els.subPriceInput.focus();
+            return;
+          }
+
+          state.subscriptions.push({
+            id: 'sub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            name: name.slice(0, 40),
+            price: Math.min(50000, Math.round(price)),
+          });
+
+          els.subNameInput.value = '';
+          els.subPriceInput.value = '';
+          saveState();
+          renderAll();
+          showToast(`Přidáno předplatné „${name}“ (${formatCZK(price)}/měs.).`, 'success');
+        });
+
+        // Plánovač rezervy
+        els.targetReserveInput.addEventListener('input', (e) => {
+          state.targetReserve = Math.max(1000, sanitizeNonNegative(e.target.value, 1000));
+          saveState();
+          renderAll();
+        });
+
+        els.currentReserveInput.addEventListener('input', (e) => {
+          state.currentReserve = sanitizeNonNegative(e.target.value, 0);
+          saveState();
+          renderAll();
+        });
+
+        els.monthlySaveInput.addEventListener('input', (e) => {
+          const val = e.target.value === '' ? 0 : sanitizeNonNegative(e.target.value, state.monthlySave);
+          state.monthlySave = val;
+          els.monthlySaveSlider.value = Math.min(val, Number(els.monthlySaveSlider.max));
+          saveState();
+          renderAll();
+        });
+
+        els.monthlySaveSlider.addEventListener('input', (e) => {
+          const val = sanitizeNonNegative(e.target.value, 0);
+          state.monthlySave = val;
+          els.monthlySaveInput.value = val;
+          saveState();
+          renderAll();
+        });
+
+        els.useRemainingBtn.addEventListener('click', () => {
+          const subsTotal = state.subscriptions.reduce((s, item) => s + item.price, 0);
+          const totalExp = state.housing + state.food + state.utilities + state.variable + subsTotal;
+          const rem = Math.max(0, state.income - totalExp);
+          state.monthlySave = rem;
+          els.monthlySaveInput.value = rem;
+          els.monthlySaveSlider.value = Math.min(rem, Number(els.monthlySaveSlider.max));
+          saveState();
+          renderAll();
+          showToast(`Měsíční odklad nastaven na ${formatCZK(rem)}.`, 'info');
+        });
+
+        // Kopírování a obnova výchozího stavu
+        els.copySummaryBtn.addEventListener('click', copyBudgetSummary);
+
+        els.resetBtn.addEventListener('click', () => {
+          state = structuredClone(DEFAULT_STATE);
+          syncInputsFromState();
+          saveState();
+          renderAll();
+          showToast('Obnoveny výchozí hodnoty rozpočtu.', 'info');
+        });
+
+        els.toastClose.addEventListener('click', () => {
+          els.toastBanner.classList.add('hidden');
+        });
+      }
+
+      // Start aplikace
+      syncInputsFromState();
+      initEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
+```
